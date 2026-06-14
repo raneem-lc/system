@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Transportation Management System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0f1117; color: #e8eaf0; font-family: 'Inter','Segoe UI',sans-serif; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #161922; }
+  ::-webkit-scrollbar-thumb { background: #2e3250; border-radius: 3px; }
+  select, input, option { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+
+// ─── USERS ───────────────────────────────────────────────────────────────────
+const USERS = [
+  { id: "manager",   name: "Manager",           password: "manager123",   role: "manager",   sheets: ["AL-ALAMYA","EL-KHALIL","AL-WAAD","AL-WAAD-DRIVER","ZAKARYA","DASHBOARD","DATABASE"] },
+  { id: "assistant", name: "Assistant Manager",  password: "assistant123", role: "manager",   sheets: ["AL-ALAMYA","EL-KHALIL","AL-WAAD","AL-WAAD-DRIVER","ZAKARYA","DASHBOARD","DATABASE"] },
+  { id: "driver",    name: "Driver",             password: "driver123",    role: "driver",    sheets: ["AL-ALAMYA","EL-KHALIL","AL-WAAD-DRIVER","AL-WAAD","COMPARE"] },
+  { id: "alwaad1",   name: "AL-WAAD User 1",     password: "waad1pass",    role: "external",  sheets: ["AL-WAAD"] },
+  { id: "alwaad2",   name: "AL-WAAD User 2",     password: "waad2pass",    role: "external",  sheets: ["AL-WAAD"] },
+];
+
+// ─── INITIAL DATA ─────────────────────────────────────────────────────────────
+const INITIAL_DB_ROUTES = [
+  { company: "AL-ALAMYA", route: "Borg Elarab", price: 690 },
+  { company: "AL-ALAMYA", route: "Ebny batk_elfrdos_SUV 7", price: 270 },
+  { company: "AL-ALAMYA", route: "El mahmuodya__ High roof", price: 1600 },
+  { company: "AL-ALAMYA", route: "El mahmuodya__ High roof(2)", price: 1600 },
+  { company: "EL-KHALIL", route: "Abo homos__ High roof", price: 1800 },
+  { company: "EL-KHALIL", route: "El moslas__ High roof", price: 1530 },
+  { company: "EL-KHALIL", route: "El agamy 3_ High roof", price: 1500 },
+  { company: "EL-KHALIL", route: "Lunch car", price: 120 },
+  { company: "EL-KHALIL", route: "Ms Aziza+mr Emre koc", price: 620 },
+];
+
+const INITIAL_DB_EMPLOYEES = [
+  { code: "400051", name: "ABANOUB AYOUB YAAKOUB SALIB", department: "FABRIC PLANNING & ACCESSORIES PURCHASING", from: "El HANOUVIL", company: "SONS OF THE NILE", location: "BENİ SUIF" },
+  { code: "400163", name: "ABD ALLAH SABER ABD ALLAH SHALABY", department: "ACCESSORIES WAREHOUSE", from: "Army Building", company: "INTERNATIONAL ECO FOR INDUSTRY", location: "10TH OF RAMADAN" },
+  { code: "400122", name: "ABD EL RAHMAN MAHMOUD MOHAMED", department: "ACCOUNTING", from: "EL BITASH", company: "RIAD SHOBRA - EGYPTIAN TEXTILE", location: "CAIRO - SHOBRA" },
+  { code: "400004", name: "Abd ElRahman Aziz Mohamed Hassan", department: "HUMAN RESOURCES", from: "College of Engineering", company: "", location: "" },
+  { code: "400017", name: "SAAD NAGY SAAD GOMAA", department: "ACCESSORIES WAREHOUSE", from: "AFRICANO", company: "EL BITASH", location: "" },
+  { code: "400087", name: "ELHAM EBRAHIM MAHMOUD", department: "PRODUCTION PLANNING", from: "Elsharkawy", company: "PLAZA (SUEZ) READYMADE GARMENT", location: "TEMA" },
+  { code: "400096", name: "AIMAN BASIONY ABD ALLAH BASIONY", department: "PRODUCTION LINE - CUTTING", from: "Elhagar", company: "", location: "" },
+  { code: "400191", name: "ALAA KHAMIS RAGAB ELSAYED SALEH", department: "QUALITY", from: "karmuz", company: "", location: "" },
+];
+
+const INITIAL_DATA = {
+  "AL-ALAMYA": [
+    { id: 1, date: "14/01/2026", route: "Borg Elarab", tripType: "Round Trip", price: 690, notes: "", notes2: "Regular", notes3: "" },
+    { id: 2, date: "14/01/2026", route: "Ebny batk_elfrdos_SUV 7", tripType: "Round Trip", price: 270, notes: "", notes2: "Regular", notes3: "" },
+    { id: 3, date: "14/01/2026", route: "El mahmuodya__ High roof", tripType: "Round Trip", price: 1600, notes: "", notes2: "Regular", notes3: "" },
+    { id: 4, date: "22/01/2026", route: "Borg Elarab", tripType: "Round Trip", price: 690, notes: "", notes2: "Regular", notes3: "" },
+    { id: 5, date: "24/02/2026", route: "Borg Elarab", tripType: "Round Trip", price: 690, notes: "", notes2: "Regular", notes3: "" },
+  ],
+  "EL-KHALIL": [
+    { id: 1, date: "14/01/2026", route: "Abo homos__ High roof", tripType: "Round Trip", price: 1800, notes: "", notes2: "Regular", notes3: "" },
+    { id: 2, date: "14/01/2026", route: "El moslas__ High roof", tripType: "Round Trip", price: 1530, notes: "", notes2: "Regular", notes3: "" },
+    { id: 3, date: "14/01/2026", route: "El agamy 3_ High roof", tripType: "Round Trip", price: 1500, notes: "", notes2: "Regular", notes3: "" },
+    { id: 4, date: "23/02/2026", route: "Lunch car", tripType: "Round Trip", price: 120, notes: "", notes2: "Regular", notes3: "" },
+  ],
+  "AL-WAAD": [
+    { id: 1, date: "22/01/2026", code: "400004", client: "Abd ElRahman Aziz Mohamed Hassan", department: "HUMAN RESOURCES", from: "College of Engineering", returnPoint: "College of Engineering", to: "KAHIRE - SHOBRA", company: "RIAD SHOBRA - EGYPTIAN TEXTILE", tripType: "ONE_WAY TRIP", stopPoints: "", addKm: 80, addKmCost: 280, totalCost: 595 },
+    { id: 2, date: "18/02/2026", code: "400163", client: "ABD ALLAH SABER ABD ALLAH SHALABY", department: "ACCESSORIES WAREHOUSE", from: "Army Building", returnPoint: "Army Building", to: "SUEZ", company: "PLAZA (SUEZ) READYMADE GARMENT", tripType: "ONE_WAY TRIP", stopPoints: "CARREFOUR", addKm: 70, addKmCost: 245, totalCost: 695 },
+  ],
+  "AL-WAAD-DRIVER": [],
+  "ZAKARYA": [
+    { id: 1, date: "21/02/2026", carType: "Jumbo", from: "eeeeeeeeee", to: "", unitPrice: 3444, totalCars: 2, totalPrice: 6888, applicant: "", comments: "" },
+    { id: 2, date: "22/01/2026", carType: "Jumbo", from: "dfghj", to: "asdfghj", unitPrice: 4500, totalCars: 4, totalPrice: 18000, applicant: "", comments: "" },
+  ],
+};
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+const getMonthName = (dateStr) => {
+  const months = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+  if (!dateStr) return null;
+  const parts = dateStr.split("/");
+  if (parts.length >= 2) {
+    const m = parseInt(parts[1]) - 1;
+    return months[m] || null;
+  }
+  return null;
+};
+
+const calcTotal = (rows, key = "price") => rows.reduce((s, r) => s + (parseFloat(r[key]) || 0), 0);
+const fmt = (n) => n.toLocaleString("en-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// ─── STORAGE ──────────────────────────────────────────────────────────────────
+const useStorage = () => {
+  const load = async (key) => {
+    try { const r = await window.storage.get(key); return r ? JSON.parse(r.value) : null; } catch { return null; }
+  };
+  const save = async (key, val) => {
+    try { await window.storage.set(key, JSON.stringify(val)); } catch {}
+  };
+  return { load, save };
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  MAIN APP
+// ═══════════════════════════════════════════════════════════════════════════════
+function App() {
+  const [user, setUser] = useState(null);
+  const [activeSheet, setActiveSheet] = useState(null);
+  const [data, setData] = useState(INITIAL_DATA);
+  const [dbRoutes, setDbRoutes] = useState(INITIAL_DB_ROUTES);
+  const [dbEmployees, setDbEmployees] = useState(INITIAL_DB_EMPLOYEES);
+  const [loaded, setLoaded] = useState(false);
+  const { load, save } = useStorage();
+
+  useEffect(() => {
+    (async () => {
+      const d = await load("trans-data");
+      const r = await load("trans-routes");
+      const e = await load("trans-employees");
+      if (d) setData(d);
+      if (r) setDbRoutes(r);
+      if (e) setDbEmployees(e);
+      setLoaded(true);
+    })();
+  }, []);
+
+  useEffect(() => { if (loaded) { save("trans-data", data); } }, [data, loaded]);
+  useEffect(() => { if (loaded) { save("trans-routes", dbRoutes); } }, [dbRoutes, loaded]);
+  useEffect(() => { if (loaded) { save("trans-employees", dbEmployees); } }, [dbEmployees, loaded]);
+
+  const handleLogin = (u) => {
+    setUser(u);
+    setActiveSheet(u.sheets[0] === "DASHBOARD" ? "DASHBOARD" : u.sheets[0]);
+  };
+
+  if (!user) return <Login onLogin={handleLogin} />;
+
+  const navItems = user.sheets;
+
+  return (
+    <div style={{ display: "flex", minHeight: "100vh", background: "#0f1117", color: "#e8eaf0", fontFamily: "'Inter', 'Segoe UI', sans-serif" }}>
+      {/* SIDEBAR */}
+      <aside style={{ width: 220, background: "#161922", borderRight: "1px solid #252836", display: "flex", flexDirection: "column", padding: "0" }}>
+        <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid #252836" }}>
+          <div style={{ fontSize: 11, letterSpacing: 2, color: "#5c6280", textTransform: "uppercase", marginBottom: 6 }}>Transport Mgmt</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#c5a84f" }}>🚌 TMS</div>
+        </div>
+        <nav style={{ flex: 1, padding: "12px 0" }}>
+          {navItems.map(s => (
+            <button key={s} onClick={() => setActiveSheet(s)} style={{
+              display: "block", width: "100%", textAlign: "left", padding: "10px 20px",
+              background: activeSheet === s ? "rgba(197,168,79,0.12)" : "transparent",
+              color: activeSheet === s ? "#c5a84f" : "#8b90a8",
+              border: "none", borderLeft: activeSheet === s ? "3px solid #c5a84f" : "3px solid transparent",
+              fontSize: 13, cursor: "pointer", fontWeight: activeSheet === s ? 600 : 400,
+              transition: "all 0.15s"
+            }}>
+              {sheetIcon(s)} {sheetLabel(s)}
+            </button>
+          ))}
+        </nav>
+        <div style={{ padding: "16px 20px", borderTop: "1px solid #252836" }}>
+          <div style={{ fontSize: 12, color: "#5c6280", marginBottom: 4 }}>{user.name}</div>
+          <button onClick={() => setUser(null)} style={{ fontSize: 12, color: "#e05c5c", background: "none", border: "none", cursor: "pointer", padding: 0 }}>↩ Logout</button>
+        </div>
+      </aside>
+
+      {/* MAIN */}
+      <main style={{ flex: 1, overflow: "auto", padding: "28px 32px" }}>
+        {activeSheet === "DASHBOARD" && <Dashboard data={data} />}
+        {activeSheet === "AL-ALAMYA" && <BusSheet sheet="AL-ALAMYA" data={data} setData={setData} dbRoutes={dbRoutes} canEdit={user.role !== "external"} />}
+        {activeSheet === "EL-KHALIL" && <BusSheet sheet="EL-KHALIL" data={data} setData={setData} dbRoutes={dbRoutes} canEdit={user.role !== "external"} />}
+        {activeSheet === "AL-WAAD" && <WaadSheet sheet="AL-WAAD" data={data} setData={setData} dbEmployees={dbEmployees} canEdit />}
+        {activeSheet === "AL-WAAD-DRIVER" && <WaadSheet sheet="AL-WAAD-DRIVER" data={data} setData={setData} dbEmployees={dbEmployees} canEdit label="AL-WAAD (Driver Entry)" />}
+        {activeSheet === "COMPARE" && <Compare data={data} />}
+        {activeSheet === "ZAKARYA" && <ZakaryaSheet data={data} setData={setData} canEdit={user.role !== "external"} />}
+        {activeSheet === "DATABASE" && <Database dbRoutes={dbRoutes} setDbRoutes={setDbRoutes} dbEmployees={dbEmployees} setDbEmployees={setDbEmployees} />}
+      </main>
+    </div>
+  );
+}
+
+// ─── ICONS / LABELS ───────────────────────────────────────────────────────────
+function sheetIcon(s) {
+  const m = { DASHBOARD:"📊", "AL-ALAMYA":"🚌", "EL-KHALIL":"🚌", "AL-WAAD":"🚗", "AL-WAAD-DRIVER":"🧑‍✈️", COMPARE:"⚖️", ZAKARYA:"📦", DATABASE:"🗄️" };
+  return m[s] || "📋";
+}
+function sheetLabel(s) {
+  const m = { DASHBOARD:"Dashboard", "AL-ALAMYA":"AL-ALAMYA", "EL-KHALIL":"EL-KHALIL", "AL-WAAD":"AL-WAAD (External)", "AL-WAAD-DRIVER":"AL-WAAD (Driver)", COMPARE:"Compare WAAD", ZAKARYA:"ZAKARYA", DATABASE:"Database" };
+  return m[s] || s;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════════════════════════════════════
+function Login({ onLogin }) {
+  const [id, setId] = useState("");
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+
+  const handleSubmit = () => {
+    const u = USERS.find(u => u.id === id && u.password === pw);
+    if (u) onLogin(u);
+    else setErr("Wrong username or password");
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#0f1117" }}>
+      <div style={{ width: 360, background: "#161922", border: "1px solid #252836", borderRadius: 16, padding: "40px 36px" }}>
+        <div style={{ textAlign: "center", marginBottom: 32 }}>
+          <div style={{ fontSize: 40, marginBottom: 10 }}>🚌</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: "#e8eaf0" }}>Transportation System</div>
+          <div style={{ fontSize: 13, color: "#5c6280", marginTop: 4 }}>Sign in to continue</div>
+        </div>
+        <label style={labelStyle}>Username</label>
+        <select value={id} onChange={e => setId(e.target.value)} style={inputStyle}>
+          <option value="">Select user...</option>
+          {USERS.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+        </select>
+        <label style={{ ...labelStyle, marginTop: 16 }}>Password</label>
+        <input type="password" value={pw} onChange={e => setPw(e.target.value)} onKeyDown={e => e.key === "Enter" && handleSubmit()} placeholder="Enter password" style={inputStyle} />
+        {err && <div style={{ color: "#e05c5c", fontSize: 12, marginTop: 8 }}>{err}</div>}
+        <button onClick={handleSubmit} style={{ marginTop: 24, width: "100%", padding: "12px", background: "#c5a84f", color: "#0f1117", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+          Sign In
+        </button>
+        <div style={{ marginTop: 20, fontSize: 11, color: "#3d4160", textAlign: "center" }}>
+          manager123 · assistant123 · driver123 · waad1pass · waad2pass
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════════════════════════════════════
+function Dashboard({ data }) {
+  const MONTHS = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+
+  const monthlyData = MONTHS.map(m => {
+    const alamya = data["AL-ALAMYA"].filter(r => getMonthName(r.date) === m).reduce((s,r) => s+(parseFloat(r.price)||0), 0);
+    const khalil = data["EL-KHALIL"].filter(r => getMonthName(r.date) === m).reduce((s,r) => s+(parseFloat(r.price)||0), 0);
+    const waad   = [...(data["AL-WAAD"]||[])].filter(r => getMonthName(r.date) === m).reduce((s,r) => s+(parseFloat(r.totalCost)||0), 0);
+    const zakarya= data["ZAKARYA"].filter(r => getMonthName(r.date) === m).reduce((s,r) => s+(parseFloat(r.totalPrice)||0), 0);
+    return { month: m, alamya, khalil, waad, zakarya, total: alamya+khalil+waad+zakarya };
+  });
+
+  const totals = {
+    alamya: data["AL-ALAMYA"].reduce((s,r) => s+(parseFloat(r.price)||0), 0),
+    khalil: data["EL-KHALIL"].reduce((s,r) => s+(parseFloat(r.price)||0), 0),
+    waad:   data["AL-WAAD"].reduce((s,r) => s+(parseFloat(r.totalCost)||0), 0),
+    zakarya:data["ZAKARYA"].reduce((s,r) => s+(parseFloat(r.totalPrice)||0), 0),
+  };
+  const grandTotal = Object.values(totals).reduce((a,b)=>a+b,0);
+
+  const cards = [
+    { label:"AL-ALAMYA (Buses)", value: totals.alamya, color:"#4a9eff", icon:"🚌" },
+    { label:"EL-KHALIL (Buses)", value: totals.khalil, color:"#7c5cfc", icon:"🚌" },
+    { label:"AL-WAAD (Limousine)", value: totals.waad, color:"#c5a84f", icon:"🚗" },
+    { label:"ZAKARYA (Shipping)", value: totals.zakarya, color:"#3ecf8e", icon:"📦" },
+  ];
+
+  const maxTotal = Math.max(...monthlyData.map(r => r.total), 1);
+
+  return (
+    <div>
+      <PageHeader title="Dashboard" subtitle="Transportation costs overview — 2026" />
+      {/* KPI Cards */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16, marginBottom: 28 }}>
+        {cards.map(c => (
+          <div key={c.label} style={{ background: "#161922", border: `1px solid ${c.color}33`, borderRadius: 12, padding: "20px 22px" }}>
+            <div style={{ fontSize: 22, marginBottom: 6 }}>{c.icon}</div>
+            <div style={{ fontSize: 11, color: "#5c6280", textTransform: "uppercase", letterSpacing: 1 }}>{c.label}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: c.color, marginTop: 4 }}>EGP {fmt(c.value)}</div>
+          </div>
+        ))}
+      </div>
+      {/* Grand Total */}
+      <div style={{ background: "linear-gradient(135deg,#1a1f30,#252836)", border: "1px solid #c5a84f44", borderRadius: 12, padding: "20px 28px", marginBottom: 28, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ fontSize: 14, color: "#8b90a8" }}>Grand Total (All Companies)</div>
+        <div style={{ fontSize: 28, fontWeight: 800, color: "#c5a84f" }}>EGP {fmt(grandTotal)}</div>
+      </div>
+      {/* Monthly Chart */}
+      <SectionCard title="Monthly Breakdown">
+        <div style={{ overflowX: "auto" }}>
+          <table style={tableStyle}>
+            <thead>
+              <tr>
+                <th style={thStyle}>Month</th>
+                <th style={{ ...thStyle, color:"#4a9eff" }}>AL-ALAMYA</th>
+                <th style={{ ...thStyle, color:"#7c5cfc" }}>EL-KHALIL</th>
+                <th style={{ ...thStyle, color:"#c5a84f" }}>AL-WAAD</th>
+                <th style={{ ...thStyle, color:"#3ecf8e" }}>ZAKARYA</th>
+                <th style={{ ...thStyle, color:"#e8eaf0" }}>Total</th>
+                <th style={thStyle}>Bar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthlyData.map(r => (
+                <tr key={r.month} style={{ borderBottom: "1px solid #1e2235" }}>
+                  <td style={tdStyle}>{r.month}</td>
+                  <td style={{ ...tdStyle, color:"#4a9eff" }}>{r.alamya ? fmt(r.alamya) : "—"}</td>
+                  <td style={{ ...tdStyle, color:"#7c5cfc" }}>{r.khalil ? fmt(r.khalil) : "—"}</td>
+                  <td style={{ ...tdStyle, color:"#c5a84f" }}>{r.waad   ? fmt(r.waad)   : "—"}</td>
+                  <td style={{ ...tdStyle, color:"#3ecf8e" }}>{r.zakarya? fmt(r.zakarya): "—"}</td>
+                  <td style={{ ...tdStyle, fontWeight:700 }}>{r.total ? fmt(r.total) : "—"}</td>
+                  <td style={tdStyle}>
+                    <div style={{ width: 120, height: 10, background: "#1e2235", borderRadius: 5, overflow:"hidden" }}>
+                      <div style={{ width: `${(r.total/maxTotal)*100}%`, height:"100%", background:"#c5a84f", borderRadius:5, transition:"width 0.3s" }} />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              <tr style={{ borderTop:"2px solid #c5a84f44", fontWeight:700 }}>
+                <td style={tdStyle}>TOTAL</td>
+                <td style={{ ...tdStyle, color:"#4a9eff" }}>{fmt(totals.alamya)}</td>
+                <td style={{ ...tdStyle, color:"#7c5cfc" }}>{fmt(totals.khalil)}</td>
+                <td style={{ ...tdStyle, color:"#c5a84f" }}>{fmt(totals.waad)}</td>
+                <td style={{ ...tdStyle, color:"#3ecf8e" }}>{fmt(totals.zakarya)}</td>
+                <td style={{ ...tdStyle, color:"#c5a84f", fontSize:15 }}>{fmt(grandTotal)}</td>
+                <td style={tdStyle}></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  BUS SHEET (AL-ALAMYA & EL-KHALIL)
+// ═══════════════════════════════════════════════════════════════════════════════
+function BusSheet({ sheet, data, setData, dbRoutes, canEdit }) {
+  const rows = data[sheet] || [];
+  const routes = dbRoutes.filter(r => r.company === sheet);
+  const [form, setForm] = useState({ date:"", route:"", tripType:"Round Trip", price:"", notes:"", notes2:"Regular", notes3:"" });
+  const [editId, setEditId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [filter, setFilter] = useState("");
+
+  const color = sheet === "AL-ALAMYA" ? "#4a9eff" : "#7c5cfc";
+
+  const handleRouteChange = (routeName) => {
+    const found = routes.find(r => r.route === routeName);
+    setForm(f => ({ ...f, route: routeName, price: found ? found.price : f.price }));
+  };
+
+  const save = () => {
+    if (!form.date || !form.price) return;
+    if (editId !== null) {
+      setData(d => ({ ...d, [sheet]: d[sheet].map(r => r.id === editId ? { ...form, id: editId, price: parseFloat(form.price)||0 } : r) }));
+      setEditId(null);
+    } else {
+      const newId = Math.max(0, ...rows.map(r => r.id)) + 1;
+      setData(d => ({ ...d, [sheet]: [...d[sheet], { ...form, id: newId, price: parseFloat(form.price)||0 }] }));
+    }
+    setForm({ date:"", route:"", tripType:"Round Trip", price:"", notes:"", notes2:"Regular", notes3:"" });
+    setShowForm(false);
+  };
+
+  const del = (id) => setData(d => ({ ...d, [sheet]: d[sheet].filter(r => r.id !== id) }));
+  const edit = (r) => { setForm({ ...r }); setEditId(r.id); setShowForm(true); };
+
+  const filtered = rows.filter(r => !filter || r.date?.includes(filter) || r.route?.toLowerCase().includes(filter.toLowerCase()));
+  const total = filtered.reduce((s,r) => s+(parseFloat(r.price)||0), 0);
+
+  return (
+    <div>
+      <PageHeader title={sheet} subtitle="Bus Transportation Records" color={color} />
+      <div style={{ display:"flex", gap:12, marginBottom:20, alignItems:"center" }}>
+        <input placeholder="Filter by date or route..." value={filter} onChange={e=>setFilter(e.target.value)} style={{ ...inputStyle, width:260, marginBottom:0 }} />
+        <div style={{ flex:1 }}/>
+        <div style={{ fontSize:13, color:"#8b90a8" }}>Total: <span style={{ color, fontWeight:700 }}>EGP {fmt(total)}</span></div>
+        {canEdit && <Btn onClick={() => { setForm({ date:"", route:"", tripType:"Round Trip", price:"", notes:"", notes2:"Regular", notes3:"" }); setEditId(null); setShowForm(true); }} color={color}>+ Add Row</Btn>}
+      </div>
+
+      {showForm && canEdit && (
+        <div style={{ background:"#161922", border:`1px solid ${color}44`, borderRadius:12, padding:20, marginBottom:20 }}>
+          <div style={{ fontSize:14, fontWeight:600, color, marginBottom:14 }}>{editId ? "Edit Row" : "New Row"}</div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+            <Field label="Date" value={form.date} onChange={v=>setForm(f=>({...f,date:v}))} placeholder="DD/MM/YYYY" />
+            <div>
+              <label style={labelStyle}>Route</label>
+              <select value={form.route} onChange={e=>handleRouteChange(e.target.value)} style={inputStyle}>
+                <option value="">Select or type...</option>
+                {routes.map(r=><option key={r.route} value={r.route}>{r.route}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={labelStyle}>Trip Type</label>
+              <select value={form.tripType} onChange={e=>setForm(f=>({...f,tripType:e.target.value}))} style={inputStyle}>
+                <option>Round Trip</option><option>One Way</option>
+              </select>
+            </div>
+            <Field label="Price (EGP)" type="number" value={form.price} onChange={v=>setForm(f=>({...f,price:v}))} />
+            <Field label="Notes" value={form.notes} onChange={v=>setForm(f=>({...f,notes:v}))} />
+            <div>
+              <label style={labelStyle}>Notes2</label>
+              <select value={form.notes2} onChange={e=>setForm(f=>({...f,notes2:e.target.value}))} style={inputStyle}>
+                <option>Regular</option><option>over time</option><option>Other</option>
+              </select>
+            </div>
+            <Field label="Notes3" value={form.notes3} onChange={v=>setForm(f=>({...f,notes3:v}))} />
+          </div>
+          <div style={{ display:"flex", gap:10, marginTop:14 }}>
+            <Btn onClick={save} color={color}>Save</Btn>
+            <Btn onClick={() => setShowForm(false)} color="#555">Cancel</Btn>
+          </div>
+        </div>
+      )}
+
+      <SectionCard>
+        <table style={tableStyle}>
+          <thead>
+            <tr>
+              {["Date","Route","Trip Type","Price","Notes","Notes2","Notes3", canEdit && "Actions"].filter(Boolean).map(h=><th key={h} style={thStyle}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 && <tr><td colSpan={8} style={{ ...tdStyle, textAlign:"center", color:"#5c6280" }}>No records found</td></tr>}
+            {filtered.map(r=>(
+              <tr key={r.id} style={{ borderBottom:"1px solid #1e2235" }}>
+                <td style={tdStyle}>{r.date}</td>
+                <td style={tdStyle}>{r.route}</td>
+                <td style={tdStyle}><Badge text={r.tripType} color={r.tripType==="Round Trip"?"#4a9eff":"#c5a84f"}/></td>
+                <td style={{ ...tdStyle, color, fontWeight:600 }}>{fmt(parseFloat(r.price)||0)}</td>
+                <td style={tdStyle}>{r.notes}</td>
+                <td style={tdStyle}>{r.notes2}</td>
+                <td style={tdStyle}>{r.notes3}</td>
+                {canEdit && <td style={tdStyle}>
+                  <button onClick={()=>edit(r)} style={iconBtn}>✏️</button>
+                  <button onClick={()=>del(r.id)} style={{ ...iconBtn, marginLeft:4 }}>🗑️</button>
+                </td>}
+              </tr>
+            ))}
+            <tr style={{ borderTop:"2px solid #252836", fontWeight:700 }}>
+              <td colSpan={3} style={{ ...tdStyle, color:"#5c6280" }}>Total Bill</td>
+              <td style={{ ...tdStyle, color, fontSize:15 }}>{fmt(total)}</td>
+              <td colSpan={4} style={tdStyle}></td>
+            </tr>
+          </tbody>
+        </table>
+      </SectionCard>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  AL-WAAD SHEET
+// ═══════════════════════════════════════════════════════════════════════════════
+function WaadSheet({ sheet, data, setData, dbEmployees, canEdit, label }) {
+  const rows = data[sheet] || [];
+  const [form, setForm] = useState({ date:"", code:"", client:"", department:"", from:"", returnPoint:"", to:"", company:"", tripType:"ONE_WAY TRIP", stopPoints:"", addKm:"", addKmCost:"", totalCost:"" });
+  const [editId, setEditId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [filter, setFilter] = useState("");
+
+  const handleCodeChange = (code) => {
+    const emp = dbEmployees.find(e => e.code === code);
+    if (emp) setForm(f => ({ ...f, code, client: emp.name, department: emp.department, from: emp.from, company: emp.company }));
+    else setForm(f => ({ ...f, code }));
+  };
+
+  const calcCost = (f) => {
+    const km = parseFloat(f.addKm) || 0;
+    const kmCost = km * 3.5;
+    return { addKmCost: kmCost, totalCost: kmCost };
+  };
+
+  const save = () => {
+    if (!form.date) return;
+    const costs = calcCost(form);
+    const row = { ...form, addKmCost: costs.addKmCost, totalCost: parseFloat(form.totalCost) || costs.totalCost };
+    if (editId !== null) {
+      setData(d => ({ ...d, [sheet]: d[sheet].map(r => r.id === editId ? { ...row, id: editId } : r) }));
+      setEditId(null);
+    } else {
+      const newId = Math.max(0, ...rows.map(r=>r.id||0)) + 1;
+      setData(d => ({ ...d, [sheet]: [...(d[sheet]||[]), { ...row, id: newId }] }));
+    }
+    setForm({ date:"", code:"", client:"", department:"", from:"", returnPoint:"", to:"", company:"", tripType:"ONE_WAY TRIP", stopPoints:"", addKm:"", addKmCost:"", totalCost:"" });
+    setShowForm(false);
+  };
+
+  const del = (id) => setData(d => ({ ...d, [sheet]: d[sheet].filter(r=>r.id!==id) }));
+  const edit = (r) => { setForm({...r}); setEditId(r.id); setShowForm(true); };
+
+  const filtered = rows.filter(r => !filter || r.date?.includes(filter) || r.client?.toLowerCase().includes(filter.toLowerCase()) || r.code?.includes(filter));
+  const total = filtered.reduce((s,r) => s+(parseFloat(r.totalCost)||0), 0);
+
+  return (
+    <div>
+      <PageHeader title={label || "AL-WAAD"} subtitle="Limousine Transportation Records" color="#c5a84f" />
+      <div style={{ display:"flex", gap:12, marginBottom:20, alignItems:"center" }}>
+        <input placeholder="Filter by date, name or code..." value={filter} onChange={e=>setFilter(e.target.value)} style={{ ...inputStyle, width:280, marginBottom:0 }} />
+        <div style={{ flex:1 }}/>
+        <div style={{ fontSize:13, color:"#8b90a8" }}>Total: <span style={{ color:"#c5a84f", fontWeight:700 }}>EGP {fmt(total)}</span></div>
+        {canEdit && <Btn onClick={() => { setForm({ date:"", code:"", client:"", department:"", from:"", returnPoint:"", to:"", company:"", tripType:"ONE_WAY TRIP", stopPoints:"", addKm:"", addKmCost:"", totalCost:"" }); setEditId(null); setShowForm(true); }} color="#c5a84f">+ Add Row</Btn>}
+      </div>
+
+      {showForm && canEdit && (
+        <div style={{ background:"#161922", border:"1px solid #c5a84f44", borderRadius:12, padding:20, marginBottom:20 }}>
+          <div style={{ fontSize:14, fontWeight:600, color:"#c5a84f", marginBottom:14 }}>{editId ? "Edit Row" : "New Row"}</div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+            <Field label="Date" value={form.date} onChange={v=>setForm(f=>({...f,date:v}))} placeholder="DD/MM/YYYY" />
+            <div>
+              <label style={labelStyle}>Employee Code</label>
+              <select value={form.code} onChange={e=>handleCodeChange(e.target.value)} style={inputStyle}>
+                <option value="">Select employee...</option>
+                {dbEmployees.map(e=><option key={e.code} value={e.code}>{e.code} - {e.name}</option>)}
+              </select>
+            </div>
+            <Field label="Client Name" value={form.client} onChange={v=>setForm(f=>({...f,client:v}))} />
+            <Field label="Department" value={form.department} onChange={v=>setForm(f=>({...f,department:v}))} />
+            <Field label="From" value={form.from} onChange={v=>setForm(f=>({...f,from:v}))} />
+            <Field label="Return Point" value={form.returnPoint} onChange={v=>setForm(f=>({...f,returnPoint:v}))} />
+            <Field label="To (Destination)" value={form.to} onChange={v=>setForm(f=>({...f,to:v}))} />
+            <Field label="Company" value={form.company} onChange={v=>setForm(f=>({...f,company:v}))} />
+            <div>
+              <label style={labelStyle}>Trip Type</label>
+              <select value={form.tripType} onChange={e=>setForm(f=>({...f,tripType:e.target.value}))} style={inputStyle}>
+                <option>ONE_WAY TRIP</option><option>ROUND TRIP</option>
+              </select>
+            </div>
+            <Field label="Stop Points" value={form.stopPoints} onChange={v=>setForm(f=>({...f,stopPoints:v}))} />
+            <Field label="Additional KM" type="number" value={form.addKm} onChange={v=>setForm(f=>({...f,addKm:v,addKmCost:(parseFloat(v)||0)*3.5}))} />
+            <Field label="Add. KM Cost (3.5 EGP/km)" type="number" value={form.addKmCost} onChange={v=>setForm(f=>({...f,addKmCost:v}))} />
+            <Field label="Total Cost (EGP)" type="number" value={form.totalCost} onChange={v=>setForm(f=>({...f,totalCost:v}))} />
+          </div>
+          <div style={{ display:"flex", gap:10, marginTop:14 }}>
+            <Btn onClick={save} color="#c5a84f">Save</Btn>
+            <Btn onClick={()=>setShowForm(false)} color="#555">Cancel</Btn>
+          </div>
+        </div>
+      )}
+
+      <SectionCard>
+        <div style={{ overflowX:"auto" }}>
+          <table style={tableStyle}>
+            <thead>
+              <tr>
+                {["Date","Code","Client","Dept","From","Return","To","Company","Trip","Stop Pts","Add KM","KM Cost","Total", canEdit&&"Actions"].filter(Boolean).map(h=><th key={h} style={thStyle}>{h}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length===0 && <tr><td colSpan={14} style={{ ...tdStyle, textAlign:"center", color:"#5c6280" }}>No records found</td></tr>}
+              {filtered.map(r=>(
+                <tr key={r.id} style={{ borderBottom:"1px solid #1e2235" }}>
+                  <td style={tdStyle}>{r.date}</td>
+                  <td style={tdStyle}><code style={{ color:"#c5a84f", fontSize:11 }}>{r.code}</code></td>
+                  <td style={{ ...tdStyle, maxWidth:140, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{r.client}</td>
+                  <td style={{ ...tdStyle, maxWidth:120, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", fontSize:11 }}>{r.department}</td>
+                  <td style={tdStyle}>{r.from}</td>
+                  <td style={tdStyle}>{r.returnPoint}</td>
+                  <td style={tdStyle}>{r.to}</td>
+                  <td style={{ ...tdStyle, fontSize:11 }}>{r.company}</td>
+                  <td style={tdStyle}><Badge text={r.tripType} color={r.tripType==="ROUND TRIP"?"#4a9eff":"#c5a84f"}/></td>
+                  <td style={tdStyle}>{r.stopPoints}</td>
+                  <td style={tdStyle}>{r.addKm}</td>
+                  <td style={tdStyle}>{fmt(parseFloat(r.addKmCost)||0)}</td>
+                  <td style={{ ...tdStyle, color:"#c5a84f", fontWeight:600 }}>{fmt(parseFloat(r.totalCost)||0)}</td>
+                  {canEdit&&<td style={tdStyle}>
+                    <button onClick={()=>edit(r)} style={iconBtn}>✏️</button>
+                    <button onClick={()=>del(r.id)} style={{ ...iconBtn, marginLeft:4 }}>🗑️</button>
+                  </td>}
+                </tr>
+              ))}
+              <tr style={{ borderTop:"2px solid #252836", fontWeight:700 }}>
+                <td colSpan={12} style={{ ...tdStyle, color:"#5c6280" }}>Total Bill</td>
+                <td style={{ ...tdStyle, color:"#c5a84f", fontSize:15 }}>{fmt(total)}</td>
+                <td style={tdStyle}></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  ZAKARYA SHEET
+// ═══════════════════════════════════════════════════════════════════════════════
+function ZakaryaSheet({ data, setData, canEdit }) {
+  const rows = data["ZAKARYA"] || [];
+  const [form, setForm] = useState({ date:"", carType:"", from:"", to:"", unitPrice:"", totalCars:"", totalPrice:"", applicant:"", comments:"" });
+  const [editId, setEditId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+
+  const save = () => {
+    if (!form.date) return;
+    const totalPrice = (parseFloat(form.unitPrice)||0) * (parseFloat(form.totalCars)||0);
+    const row = { ...form, totalPrice: parseFloat(form.totalPrice)||totalPrice, unitPrice: parseFloat(form.unitPrice)||0, totalCars: parseFloat(form.totalCars)||0 };
+    if (editId !== null) {
+      setData(d => ({ ...d, ZAKARYA: d.ZAKARYA.map(r=>r.id===editId?{...row,id:editId}:r) }));
+      setEditId(null);
+    } else {
+      const newId = Math.max(0, ...rows.map(r=>r.id||0)) + 1;
+      setData(d => ({ ...d, ZAKARYA: [...d.ZAKARYA, { ...row, id: newId }] }));
+    }
+    setForm({ date:"", carType:"", from:"", to:"", unitPrice:"", totalCars:"", totalPrice:"", applicant:"", comments:"" });
+    setShowForm(false);
+  };
+
+  const del = (id) => setData(d => ({ ...d, ZAKARYA: d.ZAKARYA.filter(r=>r.id!==id) }));
+  const edit = (r) => { setForm({...r}); setEditId(r.id); setShowForm(true); };
+  const total = rows.reduce((s,r) => s+(parseFloat(r.totalPrice)||0), 0);
+  const totalCars = rows.reduce((s,r) => s+(parseFloat(r.totalCars)||0), 0);
+
+  return (
+    <div>
+      <PageHeader title="ZAKARYA" subtitle="Shipping Transportation Records" color="#3ecf8e" />
+      <div style={{ display:"flex", gap:12, marginBottom:20, alignItems:"center" }}>
+        <div style={{ flex:1 }}/>
+        <div style={{ fontSize:13, color:"#8b90a8" }}>Cars: <span style={{ color:"#3ecf8e", fontWeight:700 }}>{totalCars}</span> | Total: <span style={{ color:"#3ecf8e", fontWeight:700 }}>EGP {fmt(total)}</span></div>
+        {canEdit && <Btn onClick={()=>{ setForm({ date:"", carType:"", from:"", to:"", unitPrice:"", totalCars:"", totalPrice:"", applicant:"", comments:"" }); setEditId(null); setShowForm(true); }} color="#3ecf8e">+ Add Row</Btn>}
+      </div>
+
+      {showForm && canEdit && (
+        <div style={{ background:"#161922", border:"1px solid #3ecf8e44", borderRadius:12, padding:20, marginBottom:20 }}>
+          <div style={{ fontSize:14, fontWeight:600, color:"#3ecf8e", marginBottom:14 }}>{editId ? "Edit Row" : "New Row"}</div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+            <Field label="Date" value={form.date} onChange={v=>setForm(f=>({...f,date:v}))} placeholder="DD/MM/YYYY" />
+            <Field label="Type of Car" value={form.carType} onChange={v=>setForm(f=>({...f,carType:v}))} />
+            <Field label="From" value={form.from} onChange={v=>setForm(f=>({...f,from:v}))} />
+            <Field label="To" value={form.to} onChange={v=>setForm(f=>({...f,to:v}))} />
+            <Field label="Unit Price" type="number" value={form.unitPrice} onChange={v=>setForm(f=>({...f,unitPrice:v,totalPrice:((parseFloat(v)||0)*(parseFloat(f.totalCars)||0)).toString()}))} />
+            <Field label="Total Cars" type="number" value={form.totalCars} onChange={v=>setForm(f=>({...f,totalCars:v,totalPrice:((parseFloat(f.unitPrice)||0)*(parseFloat(v)||0)).toString()}))} />
+            <Field label="Total Price" type="number" value={form.totalPrice} onChange={v=>setForm(f=>({...f,totalPrice:v}))} />
+            <Field label="Car Applicant Name" value={form.applicant} onChange={v=>setForm(f=>({...f,applicant:v}))} />
+            <Field label="Comments" value={form.comments} onChange={v=>setForm(f=>({...f,comments:v}))} />
+          </div>
+          <div style={{ display:"flex", gap:10, marginTop:14 }}>
+            <Btn onClick={save} color="#3ecf8e">Save</Btn>
+            <Btn onClick={()=>setShowForm(false)} color="#555">Cancel</Btn>
+          </div>
+        </div>
+      )}
+
+      <SectionCard>
+        <table style={tableStyle}>
+          <thead>
+            <tr>
+              {["Date","Car Type","From","To","Unit Price","Total Cars","Total Price","Applicant","Comments", canEdit&&"Actions"].filter(Boolean).map(h=><th key={h} style={thStyle}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length===0 && <tr><td colSpan={10} style={{ ...tdStyle, textAlign:"center", color:"#5c6280" }}>No records found</td></tr>}
+            {rows.map(r=>(
+              <tr key={r.id} style={{ borderBottom:"1px solid #1e2235" }}>
+                <td style={tdStyle}>{r.date}</td>
+                <td style={tdStyle}>{r.carType}</td>
+                <td style={tdStyle}>{r.from}</td>
+                <td style={tdStyle}>{r.to}</td>
+                <td style={tdStyle}>{fmt(parseFloat(r.unitPrice)||0)}</td>
+                <td style={tdStyle}>{r.totalCars}</td>
+                <td style={{ ...tdStyle, color:"#3ecf8e", fontWeight:600 }}>{fmt(parseFloat(r.totalPrice)||0)}</td>
+                <td style={tdStyle}>{r.applicant}</td>
+                <td style={tdStyle}>{r.comments}</td>
+                {canEdit&&<td style={tdStyle}>
+                  <button onClick={()=>edit(r)} style={iconBtn}>✏️</button>
+                  <button onClick={()=>del(r.id)} style={{ ...iconBtn, marginLeft:4 }}>🗑️</button>
+                </td>}
+              </tr>
+            ))}
+            <tr style={{ borderTop:"2px solid #252836", fontWeight:700 }}>
+              <td colSpan={5} style={{ ...tdStyle, color:"#5c6280" }}>Total Bill</td>
+              <td style={{ ...tdStyle, color:"#3ecf8e" }}>{totalCars}</td>
+              <td style={{ ...tdStyle, color:"#3ecf8e", fontSize:15 }}>{fmt(total)}</td>
+              <td colSpan={3} style={tdStyle}></td>
+            </tr>
+          </tbody>
+        </table>
+      </SectionCard>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  COMPARE (Driver vs External WAAD)
+// ═══════════════════════════════════════════════════════════════════════════════
+function Compare({ data }) {
+  const external = data["AL-WAAD"] || [];
+  const driver   = data["AL-WAAD-DRIVER"] || [];
+  const extTotal = external.reduce((s,r) => s+(parseFloat(r.totalCost)||0), 0);
+  const drvTotal = driver.reduce((s,r)   => s+(parseFloat(r.totalCost)||0), 0);
+  const diff = extTotal - drvTotal;
+
+  const allDates = [...new Set([...external.map(r=>r.date), ...driver.map(r=>r.date)])].sort();
+
+  return (
+    <div>
+      <PageHeader title="WAAD Comparison" subtitle="External entry vs. Driver entry — match check" color="#c5a84f" />
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:16, marginBottom:24 }}>
+        <div style={{ background:"#161922", border:"1px solid #c5a84f44", borderRadius:12, padding:20 }}>
+          <div style={{ fontSize:11, color:"#5c6280", textTransform:"uppercase", letterSpacing:1 }}>AL-WAAD (External)</div>
+          <div style={{ fontSize:24, fontWeight:700, color:"#c5a84f", marginTop:6 }}>EGP {fmt(extTotal)}</div>
+          <div style={{ fontSize:12, color:"#5c6280", marginTop:4 }}>{external.length} records</div>
+        </div>
+        <div style={{ background:"#161922", border:"1px solid #4a9eff44", borderRadius:12, padding:20 }}>
+          <div style={{ fontSize:11, color:"#5c6280", textTransform:"uppercase", letterSpacing:1 }}>Driver Entry</div>
+          <div style={{ fontSize:24, fontWeight:700, color:"#4a9eff", marginTop:6 }}>EGP {fmt(drvTotal)}</div>
+          <div style={{ fontSize:12, color:"#5c6280", marginTop:4 }}>{driver.length} records</div>
+        </div>
+        <div style={{ background:"#161922", border:`1px solid ${Math.abs(diff)<0.01?"#3ecf8e":"#e05c5c"}44`, borderRadius:12, padding:20 }}>
+          <div style={{ fontSize:11, color:"#5c6280", textTransform:"uppercase", letterSpacing:1 }}>Difference</div>
+          <div style={{ fontSize:24, fontWeight:700, color: Math.abs(diff)<0.01?"#3ecf8e":"#e05c5c", marginTop:6 }}>EGP {fmt(Math.abs(diff))}</div>
+          <div style={{ fontSize:12, color: Math.abs(diff)<0.01?"#3ecf8e":"#e05c5c", marginTop:4 }}>
+            {Math.abs(diff)<0.01 ? "✅ Match!" : diff>0 ? "⚠️ External is higher" : "⚠️ Driver is higher"}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:20 }}>
+        <SectionCard title="AL-WAAD External Records">
+          <table style={tableStyle}>
+            <thead><tr>{["Date","Client","Total Cost"].map(h=><th key={h} style={thStyle}>{h}</th>)}</tr></thead>
+            <tbody>
+              {external.length===0&&<tr><td colSpan={3} style={{ ...tdStyle, textAlign:"center", color:"#5c6280" }}>No records</td></tr>}
+              {external.map(r=><tr key={r.id} style={{ borderBottom:"1px solid #1e2235" }}>
+                <td style={tdStyle}>{r.date}</td>
+                <td style={{ ...tdStyle, maxWidth:140, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{r.client}</td>
+                <td style={{ ...tdStyle, color:"#c5a84f", fontWeight:600 }}>{fmt(parseFloat(r.totalCost)||0)}</td>
+              </tr>)}
+              <tr style={{ borderTop:"2px solid #252836" }}><td colSpan={2} style={{ ...tdStyle, color:"#5c6280" }}>Total</td><td style={{ ...tdStyle, color:"#c5a84f", fontWeight:700 }}>{fmt(extTotal)}</td></tr>
+            </tbody>
+          </table>
+        </SectionCard>
+        <SectionCard title="Driver Entry Records">
+          <table style={tableStyle}>
+            <thead><tr>{["Date","Client","Total Cost"].map(h=><th key={h} style={thStyle}>{h}</th>)}</tr></thead>
+            <tbody>
+              {driver.length===0&&<tr><td colSpan={3} style={{ ...tdStyle, textAlign:"center", color:"#5c6280" }}>No records yet</td></tr>}
+              {driver.map(r=><tr key={r.id} style={{ borderBottom:"1px solid #1e2235" }}>
+                <td style={tdStyle}>{r.date}</td>
+                <td style={{ ...tdStyle, maxWidth:140, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{r.client}</td>
+                <td style={{ ...tdStyle, color:"#4a9eff", fontWeight:600 }}>{fmt(parseFloat(r.totalCost)||0)}</td>
+              </tr>)}
+              <tr style={{ borderTop:"2px solid #252836" }}><td colSpan={2} style={{ ...tdStyle, color:"#5c6280" }}>Total</td><td style={{ ...tdStyle, color:"#4a9eff", fontWeight:700 }}>{fmt(drvTotal)}</td></tr>
+            </tbody>
+          </table>
+        </SectionCard>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  DATABASE
+// ═══════════════════════════════════════════════════════════════════════════════
+function Database({ dbRoutes, setDbRoutes, dbEmployees, setDbEmployees }) {
+  const [tab, setTab] = useState("routes");
+  const [routeForm, setRouteForm] = useState({ company:"AL-ALAMYA", route:"", price:"" });
+  const [empForm, setEmpForm] = useState({ code:"", name:"", department:"", from:"", company:"", location:"" });
+  const [editRouteIdx, setEditRouteIdx] = useState(null);
+  const [editEmpIdx, setEditEmpIdx] = useState(null);
+
+  const saveRoute = () => {
+    if (!routeForm.route) return;
+    if (editRouteIdx !== null) {
+      setDbRoutes(r => r.map((x,i) => i===editRouteIdx ? { ...routeForm, price: parseFloat(routeForm.price)||0 } : x));
+      setEditRouteIdx(null);
+    } else {
+      setDbRoutes(r => [...r, { ...routeForm, price: parseFloat(routeForm.price)||0 }]);
+    }
+    setRouteForm({ company:"AL-ALAMYA", route:"", price:"" });
+  };
+
+  const saveEmp = () => {
+    if (!empForm.code) return;
+    if (editEmpIdx !== null) {
+      setDbEmployees(e => e.map((x,i) => i===editEmpIdx ? empForm : x));
+      setEditEmpIdx(null);
+    } else {
+      setDbEmployees(e => [...e, empForm]);
+    }
+    setEmpForm({ code:"", name:"", department:"", from:"", company:"", location:"" });
+  };
+
+  return (
+    <div>
+      <PageHeader title="Database" subtitle="Manage routes and employee records" color="#8b5cf6" />
+      <div style={{ display:"flex", gap:8, marginBottom:20 }}>
+        {["routes","employees"].map(t=>(
+          <button key={t} onClick={()=>setTab(t)} style={{ padding:"8px 20px", background: tab===t ? "#8b5cf6" : "#1e2235", color: tab===t ? "#fff" : "#8b90a8", border:"none", borderRadius:8, cursor:"pointer", fontWeight: tab===t ? 600 : 400, fontSize:13 }}>
+            {t === "routes" ? "🗺️ Routes & Prices" : "👤 Employees"}
+          </button>
+        ))}
+      </div>
+
+      {tab === "routes" && (
+        <>
+          <SectionCard title="Add / Edit Route">
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+              <div>
+                <label style={labelStyle}>Company</label>
+                <select value={routeForm.company} onChange={e=>setRouteForm(f=>({...f,company:e.target.value}))} style={inputStyle}>
+                  <option>AL-ALAMYA</option><option>EL-KHALIL</option>
+                </select>
+              </div>
+              <Field label="Route Name" value={routeForm.route} onChange={v=>setRouteForm(f=>({...f,route:v}))} />
+              <Field label="Price (EGP)" type="number" value={routeForm.price} onChange={v=>setRouteForm(f=>({...f,price:v}))} />
+            </div>
+            <div style={{ display:"flex", gap:10, marginTop:14 }}>
+              <Btn onClick={saveRoute} color="#8b5cf6">{editRouteIdx!==null?"Update Route":"Add Route"}</Btn>
+              {editRouteIdx!==null && <Btn onClick={()=>{setEditRouteIdx(null);setRouteForm({company:"AL-ALAMYA",route:"",price:""})}} color="#555">Cancel</Btn>}
+            </div>
+          </SectionCard>
+          <SectionCard title="All Routes" style={{ marginTop:16 }}>
+            <table style={tableStyle}>
+              <thead><tr>{["Company","Route","Price","Actions"].map(h=><th key={h} style={thStyle}>{h}</th>)}</tr></thead>
+              <tbody>
+                {dbRoutes.map((r,i)=>(
+                  <tr key={i} style={{ borderBottom:"1px solid #1e2235" }}>
+                    <td style={tdStyle}><Badge text={r.company} color={r.company==="AL-ALAMYA"?"#4a9eff":"#7c5cfc"}/></td>
+                    <td style={tdStyle}>{r.route}</td>
+                    <td style={{ ...tdStyle, color:"#8b5cf6", fontWeight:600 }}>{fmt(r.price)}</td>
+                    <td style={tdStyle}>
+                      <button onClick={()=>{setRouteForm({...r,price:r.price.toString()});setEditRouteIdx(i);}} style={iconBtn}>✏️</button>
+                      <button onClick={()=>setDbRoutes(d=>d.filter((_,j)=>j!==i))} style={{ ...iconBtn, marginLeft:4 }}>🗑️</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </SectionCard>
+        </>
+      )}
+
+      {tab === "employees" && (
+        <>
+          <SectionCard title="Add / Edit Employee">
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
+              <Field label="Code" value={empForm.code} onChange={v=>setEmpForm(f=>({...f,code:v}))} placeholder="400051" />
+              <Field label="Full Name" value={empForm.name} onChange={v=>setEmpForm(f=>({...f,name:v}))} />
+              <Field label="Department" value={empForm.department} onChange={v=>setEmpForm(f=>({...f,department:v}))} />
+              <Field label="From (Home Area)" value={empForm.from} onChange={v=>setEmpForm(f=>({...f,from:v}))} />
+              <Field label="Company" value={empForm.company} onChange={v=>setEmpForm(f=>({...f,company:v}))} />
+              <Field label="Location" value={empForm.location} onChange={v=>setEmpForm(f=>({...f,location:v}))} />
+            </div>
+            <div style={{ display:"flex", gap:10, marginTop:14 }}>
+              <Btn onClick={saveEmp} color="#8b5cf6">{editEmpIdx!==null?"Update Employee":"Add Employee"}</Btn>
+              {editEmpIdx!==null && <Btn onClick={()=>{setEditEmpIdx(null);setEmpForm({code:"",name:"",department:"",from:"",company:"",location:""})}} color="#555">Cancel</Btn>}
+            </div>
+          </SectionCard>
+          <SectionCard title="All Employees" style={{ marginTop:16 }}>
+            <table style={tableStyle}>
+              <thead><tr>{["Code","Name","Department","From","Company","Location","Actions"].map(h=><th key={h} style={thStyle}>{h}</th>)}</tr></thead>
+              <tbody>
+                {dbEmployees.map((e,i)=>(
+                  <tr key={i} style={{ borderBottom:"1px solid #1e2235" }}>
+                    <td style={tdStyle}><code style={{ color:"#c5a84f", fontSize:11 }}>{e.code}</code></td>
+                    <td style={{ ...tdStyle, maxWidth:160, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{e.name}</td>
+                    <td style={{ ...tdStyle, fontSize:11, maxWidth:140, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{e.department}</td>
+                    <td style={tdStyle}>{e.from}</td>
+                    <td style={tdStyle}>{e.company}</td>
+                    <td style={tdStyle}>{e.location}</td>
+                    <td style={tdStyle}>
+                      <button onClick={()=>{setEmpForm({...e});setEditEmpIdx(i);}} style={iconBtn}>✏️</button>
+                      <button onClick={()=>setDbEmployees(d=>d.filter((_,j)=>j!==i))} style={{ ...iconBtn, marginLeft:4 }}>🗑️</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </SectionCard>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  SHARED COMPONENTS
+// ═══════════════════════════════════════════════════════════════════════════════
+function PageHeader({ title, subtitle, color="#c5a84f" }) {
+  return (
+    <div style={{ marginBottom:24 }}>
+      <h1 style={{ fontSize:24, fontWeight:800, color, margin:0 }}>{title}</h1>
+      <p style={{ fontSize:13, color:"#5c6280", margin:"4px 0 0" }}>{subtitle}</p>
+    </div>
+  );
+}
+
+function SectionCard({ title, children }) {
+  return (
+    <div style={{ background:"#161922", border:"1px solid #252836", borderRadius:12, overflow:"hidden", marginBottom:16 }}>
+      {title && <div style={{ padding:"14px 20px", borderBottom:"1px solid #252836", fontSize:13, fontWeight:600, color:"#8b90a8" }}>{title}</div>}
+      <div style={{ padding:title ? 0 : 0, overflowX:"auto" }}>{children}</div>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, type="text", placeholder }) {
+  return (
+    <div>
+      <label style={labelStyle}>{label}</label>
+      <input type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} style={inputStyle} />
+    </div>
+  );
+}
+
+function Btn({ onClick, color, children }) {
+  return (
+    <button onClick={onClick} style={{ padding:"9px 18px", background:color, color: color==="#555"?"#aaa":"#0f1117", border:"none", borderRadius:8, fontWeight:600, fontSize:13, cursor:"pointer" }}>
+      {children}
+    </button>
+  );
+}
+
+function Badge({ text, color }) {
+  return <span style={{ fontSize:10, fontWeight:600, color, background:`${color}22`, padding:"2px 7px", borderRadius:4, whiteSpace:"nowrap" }}>{text}</span>;
+}
+
+// ─── STYLES ───────────────────────────────────────────────────────────────────
+const inputStyle = { width:"100%", background:"#1e2235", border:"1px solid #2e3250", borderRadius:8, color:"#e8eaf0", padding:"9px 12px", fontSize:13, outline:"none", boxSizing:"border-box", marginBottom:0 };
+const labelStyle = { display:"block", fontSize:11, color:"#5c6280", textTransform:"uppercase", letterSpacing:0.8, marginBottom:5 };
+const tableStyle = { width:"100%", borderCollapse:"collapse", fontSize:13 };
+const thStyle = { textAlign:"left", padding:"10px 16px", fontSize:11, color:"#5c6280", textTransform:"uppercase", letterSpacing:0.8, borderBottom:"1px solid #252836", whiteSpace:"nowrap" };
+const tdStyle = { padding:"10px 16px", color:"#c8cad8", verticalAlign:"middle" };
+const iconBtn = { background:"none", border:"none", cursor:"pointer", fontSize:14, padding:"2px 4px", opacity:0.7 };
+
+
+// localStorage-based storage (works in browser)
+window.storage = {
+  get: async (key) => {
+    const val = localStorage.getItem(key);
+    if (val === null) throw new Error('Key not found');
+    return { key, value: val };
+  },
+  set: async (key, value) => {
+    localStorage.setItem(key, value);
+    return { key, value };
+  },
+  delete: async (key) => {
+    localStorage.removeItem(key);
+    return { key, deleted: true };
+  },
+  list: async (prefix) => {
+    const keys = Object.keys(localStorage).filter(k => !prefix || k.startsWith(prefix));
+    return { keys };
+  }
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
